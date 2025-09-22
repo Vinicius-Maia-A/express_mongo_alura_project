@@ -1,5 +1,4 @@
-import book from '../models/Book.js';
-import { author } from '../models/Author.js'
+import { book, author } from '../models/index.js';
 import NotFound from '../errors/NotFound.js';
 
 class BookController
@@ -85,13 +84,19 @@ class BookController
         }
     };
 
-    static async listBooksByEditor (req, res, next)
+    static async listBooksByFilter (req, res, next)
     {
-        const editor = req.query.editor;
+        const { editor, title } = req.query;
+
+        const search = {};
+
+        if (editor) search.editor = editor;
+        if (title) search.title = title;
+
         try
         {
             
-            const booksByEditor = await book.find( { editor: editor } ); // or  const booksByEditor = await book.find({editor});
+            const booksByEditor = await book.find(search); // or  const booksByEditor = await book.find({editor});
 
             if(booksByEditor.length > 0 && editor)
                 res.status(200).json(booksByEditor);
