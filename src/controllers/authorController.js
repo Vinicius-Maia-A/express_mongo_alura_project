@@ -1,8 +1,9 @@
+import NotFound from '../errors/NotFound.js';
 import { author } from '../models/Author.js';
 
 class AuthorController
 {
-    static async listAuthors (req, res)
+    static async listAuthors (req, res, next)
     {
         try
         {
@@ -10,24 +11,28 @@ class AuthorController
             res.status(200).json(authorList);
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Fail in request :(`})
+            next(err);
         }
     };
 
-    static async listAuthorById (req, res)
+    static async listAuthorById (req, res, next)
     {
         try
         {
             const id = req.params.id;
             const authorFound =  await author.findById(id);
-            res.status(200).json(authorFound);
+            if(authorFound) 
+                res.status(200).json(authorFound);
+            else
+                next(new NotFound(`Author's ID not found!`));
+
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Fail in author request :(`})
+            next(err);
         }
     };
 
-    static async registerAuthor (req, res)
+    static async registerAuthor (req, res, next)
     {
         try
         {
@@ -35,33 +40,43 @@ class AuthorController
             res.status(201).json({ message: "Registered Successfully!", author: newAuthor });
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Server failed to register the author :(`})
+            next(err);
         }
     };
 
-    static async updateAuthor (req, res)
+    static async updateAuthor (req, res, next)
     {
         try
         {
             const id = req.params.id;
-            await author.findByIdAndUpdate(id, req.body);
-            res.status(200).json( { message: "Author updated successfully!" } );
+            const authorFound = await author.findByIdAndUpdate(id, req.body);
+
+            if(authorFound)
+                res.status(200).json( { message: "Author updated successfully!" } );
+            else
+                next(new NotFound(`Author's ID not found!`));
+
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Failed to update the author :(`})
+            next(err);
         }
     };
 
-    static async deleteAuthor (req, res)
+    static async deleteAuthor (req, res, next)
     {
         try
         {
             const id = req.params.id;
             const deletedAuthor = await author.findByIdAndDelete(id);
-            res.status(200).json( { message: `Author deleted: ${deletedAuthor.title}` } );
+
+            if(deletedAuthor)
+                res.status(200).json( { message: `Author deleted: ${deletedAuthor.title}` } );
+            else
+                next(new NotFound(`Author's ID not found!`));
+     
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Failed to delete the author :(`})
+            next(err);
         }
     };
 }

@@ -1,9 +1,10 @@
 import book from '../models/Book.js';
 import { author } from '../models/Author.js'
+import NotFound from '../errors/NotFound.js';
 
 class BookController
 {
-    static async listBooks (req, res)
+    static async listBooks (req, res, next)
     {
         try
         {
@@ -11,24 +12,28 @@ class BookController
             res.status(200).json(booksList);
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Fail in request :(`})
+            next(err);
         }
     };
 
-    static async listBookById (req, res)
+    static async listBookById (req, res, next)
     {
         try
         {
             const id = req.params.id;
             const bookFound =  await book.findById(id);
-            res.status(200).json(bookFound);
+
+            if(bookFound)
+                res.status(200).json(bookFound);
+            else
+                next(new NotFound(`Book's ID not found!`));
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Fail in book request :(`})
+            next(err);
         }
     };
 
-    static async registerBook (req, res)
+    static async registerBook (req, res, next)
     {
         const newBook =  req.body;
         try
@@ -40,46 +45,62 @@ class BookController
             res.status(201).json({ message: "Registered Successfully!", book: createdBook });
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Server failed to register the book :(`})
+            next(err);
         }
     };
 
-    static async updateBook (req, res)
+    static async updateBook (req, res, next)
     {
         try
         {
             const id = req.params.id;
-            await book.findByIdAndUpdate(id, req.body);
-            res.status(200).json( { message: "Book updated!" } );
+            const bookFound = await book.findByIdAndUpdate(id, req.body);
+
+            if(bookFound)
+                res.status(200).json( { message: "Book updated!" } );
+            else
+                next(new NotFound(`Book's ID not found!`));
+
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Failed to update the book :(`})
+            next(err);
         }
     };
 
-    static async deleteBook (req, res)
+    static async deleteBook (req, res, next)
     {
         try
         {
             const id = req.params.id;
             const deletedBook = await book.findByIdAndDelete(id);
-            res.status(200).json( { message: `Book deleted: ${deletedBook.title}` } );
+
+            if(deletedBook)
+                res.status(200).json( { message: `Book deleted: ${deletedBook.title}` });
+            else
+                next(new NotFound(`Book's ID not found!`));
+
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Failed to delete the book :(`})
+            next(err);
         }
     };
 
-    static async listBooksByEditor (req, res)
+    static async listBooksByEditor (req, res, next)
     {
         const editor = req.query.editor;
         try
         {
-            const booksByEditor = await book.find( {editor : editor}); // or  const booksByEditor = await book.find({editor});
-            res.status(200).json(booksByEditor);
+            
+            const booksByEditor = await book.find( { editor: editor } ); // or  const booksByEditor = await book.find({editor});
+
+            if(booksByEditor.length > 0 && editor)
+                res.status(200).json(booksByEditor);
+            else
+                next(new NotFound(`Editor either does not exist in database or has no books registered!`));
+                
         } catch (err)
         {
-            res.status(500).json({message: `${err.message} - Failed to search :(`})
+            next(err);
         }
     };
 }
